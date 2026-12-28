@@ -1,0 +1,12 @@
+{
+  "name": "veriframe-x",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "ai": { "binding": "AI" },
+  "d1_databases": [{ "binding": "DB", "database_name": "veriframe", "database_id": "PASTE_D1_ID" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "triggers": { "crons": ["0 3 * * *"] },
+  "observability": { "enabled": true },
+  "vars": { "RETENTION_DAYS": "30", "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct-fp8-fast", "GROQ_MODEL": "openai/gpt-oss-120b", "GEMINI_MODEL": "gemini-3.8-flash", "ANTHROPIC_MODEL": "claude-haiku-5-5" }
+}
