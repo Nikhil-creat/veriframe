@@ -12,3 +12,6 @@ Trained CNN and Grad-CAM, video, audio, C2PA signature validation, vector RAG. S
 
 ## Cloudflare edition
 See the edge/ folder (Workers, D1, Workers AI).
+
+## Cloudflare edition
+See the edge/ folder (Workers, D1, Workers AI).
