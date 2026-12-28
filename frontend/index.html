@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeriFrame X</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#0f1626;color:#f4f6fa;font:400 16px/1.5 'Inter Tight',system-ui,sans-serif}
+nav{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:10px 18px;z-index:3}
+a.pill,button{background:#c6ff2e;color:#0f1626;border:0;border-radius:99px;padding:10px 18px;font:600 12px 'Inter Tight',sans-serif;text-decoration:none;cursor:pointer}
+#track{height:320vh}#stage{position:sticky;top:0;height:100vh;overflow:hidden;perspective:900px}canvas{width:100%;height:100%;display:block}
+h1{position:absolute;top:92px;width:100%;text-align:center;font-size:clamp(40px,7vw,84px);line-height:.96;letter-spacing:-.045em;transform-origin:bottom}
+#steps{position:absolute;left:18px;right:18px;bottom:22px;max-width:430px;opacity:0}
+#steps div{padding:6px 0;color:#f4f6fab8}#steps p{display:none;border-left:1px solid #fff4;padding-left:12px}#steps .on{color:#fff;font-size:18px}#steps .on p{display:block;font-size:14px}
+main{max-width:760px;margin:auto;padding:60px 18px}section{margin-bottom:40px}h2{margin-bottom:12px}
+#drop{display:block;border:1px dashed #3fd8ff;border-radius:16px;padding:32px;text-align:center}
+img{max-width:100%;border-radius:10px;margin-top:8px}li{margin:4px 0}.muted,footer{color:#f4f6fa99;font-size:14px}footer{border-top:1px solid #fff3;padding:24px 18px;text-align:center}
+</style></head><body>
+<nav><b>VERIFRAME X</b><a class="pill" href="#lab">Scan an image</a></nav>
+<div id="track"><div id="stage"><canvas id="city"></canvas><h1>Check the frame<br>before you trust it</h1>
+<div id="steps"><div>01 Upload evidence<p>Your file is hashed with SHA-256 so you can prove which copy was checked.</p></div><div>02 Read the signals<p>Provenance, compression error and frequency checks run in turn.</p></div><div>03 Decide as a human<p>Scores are leads for review, not proof.</p></div></div></div></div>
+<main><section id="lab"><h2>Forensic lab</h2><label id="drop">Choose a JPG, PNG or WEBP (max 8 MB)<br><input type="file" id="file" accept="image/*"></label><div id="out" aria-live="polite"></div></section>
+<section><h2>Case archive</h2><button id="refresh">Load cases</button><ul id="list"></ul></section>
+<section class="muted"><h2>Limitations</h2>Missing C2PA or metadata is inconclusive. C2PA presence is not signature validation. Recompression and screenshots can mislead these heuristics. Get human review for legal, medical or news decisions.</section></main>
+<footer>VeriFrame X, built by Nikhil Chary Sriramoju. <a style="color:#3fd8ff" href="https://github.com/Nikhil-creat">GitHub</a></footer>
+<script>
+const $=s=>document.querySelector(s),cv=$('#city'),g=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=0,token='';
+function box(x,y,w,h,i){const d=w/2;[['#2b3550',[[x-w,y],[x,y+d],[x,y+d-h],[x-w,y-h]]],['#1c2439',[[x,y+d],[x+w,y],[x+w,y-h],[x,y+d-h]]],['#3a4664',[[x-w,y-h],[x,y+d-h],[x+w,y-h],[x,y-d-h]]]].forEach(([c,p])=>{g.fillStyle=c;g.beginPath();p.forEach(q=>g.lineTo(...q));g.fill()});
+g.fillStyle='#ffd27a';for(let k=8;k<h-6;k+=12)if((i+k)%5>1)g.fillRect(x-w*.6,y+d*.4-k,4,5)}
+function draw(t){const r=$('#track'),p=Math.max(0,Math.min(1,-r.getBoundingClientRect().top/(r.offsetHeight-innerHeight)));cur=still?p:cur+(p-cur)*.12;
+const W=cv.width=cv.clientWidth,H=cv.height=cv.clientHeight;g.translate(W/2,H*(.78-cur*.55));const z=1+cur*.35;g.scale(z,z);
+for(let a=-5;a<9;a++)for(let b=-5;b<9;b++){const i=Math.abs(a*7+b*13),x=(a-b)*55,y=(a+b)*28;if(a!==2)box(x,y,30,20+i%9*11,i);else{g.fillStyle='#3fd8ff';g.beginPath();g.arc(x,y,3+((still?0:t/300)+b&1)*2,0,7);g.fill()}}
+const e=Math.min(1,cur/.38),h=e<.5?2*e*e:1-(-2*e+2)**2/2,t1=$('h1');t1.style.transform=`translateY(${-34*h}vh) rotateX(${62*h}deg) scale(${1-.12*h})`;t1.style.opacity=1-Math.max(0,Math.min(1,(cur-.1)/.14));
+$('#steps').style.opacity=Math.min(1,Math.max(0,(cur-.08)/.16));[...$('#steps').children].forEach((s,i)=>s.classList.toggle('on',i===(cur<.5?0:cur<.75?1:2)));requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+const el=(tag,text,parent)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
+$('#file').onchange=async e=>{const out=$('#out');out.textContent='Scanning…';const f=new FormData();f.append('file',e.target.files[0]);
+try{const r=await fetch('/api/v1/analyze/image',{method:'POST',body:f}),c=await r.json();if(!r.ok)throw Error(c.detail);out.textContent='';
+el('h2',c.verdict.replaceAll('_',' '),out);el('p',`Suspicion ${Math.round(c.suspicion*100)}/100. ${c.basis}.`,out);const ul=el('ul','',out);c.trace.forEach(([a,m])=>el('li',`${a}: ${m}`,ul));el('p',c.summary,out);el('p',`Case ${c.id}, SHA-256 ${c.sha256}`,out).style.wordBreak='break-all';
+const i=el('img','',out);i.src=c.heatmap;i.alt='Error level analysis heatmap'}catch(x){out.textContent=x.message}};
+$('#refresh').onclick=async()=>{const r=await fetch('/api/v1/cases',{headers:{'x-token':token}}),l=$('#list');if(r.status===401){token=prompt('Admin token')||'';return}l.textContent='';const d=await r.json();d.forEach(c=>el('li',`${c.name}: ${c.verdict} (${c.id})`,l));if(!d.length)el('li','No cases yet. Scan an image first.',l)};
+</script></body></html>
